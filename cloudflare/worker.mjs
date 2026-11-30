@@ -1,3 +1,4 @@
+const PUBLIC_SITE='https://steammathedu.vn';
 import {catalogProduct,shippingFor} from '../reference-catalog.mjs';
 import {readJson,SecurityError,secureResponse,policies,protectPagesPreview} from '../security.mjs';
 import {edgeRateLimit} from '../edge-rate-limit.mjs';
@@ -71,8 +72,8 @@ const worker={async fetch(request,env){const url=new URL(request.url);try{
   protectPagesPreview(request);
   if(url.pathname.startsWith('/api/'))return await api(request,env);
   if(url.pathname==='/healthz'){fail(env.DB,'Chưa cấu hình D1.',503);await first(env.DB,'SELECT 1 FROM products LIMIT 1');return response({status:'ok'});}
-  if(url.pathname==='/robots.txt')return new Response(`User-agent: *\nDisallow: /admin\nDisallow: /api/\nSitemap: ${url.origin}/sitemap.xml\n`,{headers:{'Content-Type':'text/plain'}});
-  if(url.pathname==='/sitemap.xml')return new Response(`<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${url.origin}</loc></url></urlset>`,{headers:{'Content-Type':'application/xml'}});
+  if(url.pathname==='/robots.txt')return new Response(`User-agent: *\nDisallow: /admin\nDisallow: /api/\nSitemap: ${PUBLIC_SITE}/sitemap.xml\n`,{headers:{'Content-Type':'text/plain'}});
+  if(url.pathname==='/sitemap.xml')return new Response(`<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${PUBLIC_SITE}/</loc></url></urlset>`,{headers:{'Content-Type':'application/xml'}});
   const asset=await env.ASSETS.fetch(new Request(url,request));const result=new Response(asset.body,asset);if(url.pathname.startsWith('/admin')){result.headers.set('Cache-Control','no-store');result.headers.set('X-Frame-Options','DENY');result.headers.set('Content-Security-Policy',policies.admin);}return result;
 }catch(error){if(!(error instanceof Failure)&&!(error instanceof CustomerError)&&!(error instanceof StemError||error instanceof DigitalError)&&!(error instanceof SecurityError))console.error('Pages API failure');return response({error:error instanceof Failure||error instanceof CustomerError||error instanceof StemError||error instanceof DigitalError||error instanceof SecurityError?error.message:'Không thể xử lý yêu cầu.'},error.status||500,error.status===429?{'Retry-After':'900'}:{});}}};
 export default {async fetch(request,env){const path=new URL(request.url).pathname;return secureResponse(await worker.fetch(request,env),request,path.startsWith('/api/')||path==='/healthz'?policies.api:path.startsWith('/admin')?policies.admin:policies.books);}};
